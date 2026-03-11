@@ -2,24 +2,20 @@ import { useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { StatusBar } from "./StatusBar";
+import { HomeView } from "@/components/home/HomeView";
+import { BoardView } from "@/components/board/BoardView";
+import { OpsView } from "@/components/ops/OpsView";
+import { ThreadsView } from "@/components/threads/ThreadsView";
+import { ContentView } from "@/components/content/ContentView";
 import { useUIStore } from "@/store/ui-store";
 import type { View } from "@/store/ui-store";
 
-// Placeholder views — will be replaced by actual components
-function PlaceholderView({ name }: { name: string }) {
-  return (
-    <div className="flex items-center justify-center h-full text-text-tertiary">
-      <p className="text-lg">{name} view — coming soon</p>
-    </div>
-  );
-}
-
 const VIEW_COMPONENTS: Record<View, React.ComponentType> = {
-  home: () => <PlaceholderView name="Home" />,
-  board: () => <PlaceholderView name="Board" />,
-  ops: () => <PlaceholderView name="Ops Log" />,
-  threads: () => <PlaceholderView name="Threads" />,
-  content: () => <PlaceholderView name="Content" />,
+  home: HomeView,
+  board: BoardView,
+  ops: OpsView,
+  threads: ThreadsView,
+  content: ContentView,
 };
 
 export function Shell() {

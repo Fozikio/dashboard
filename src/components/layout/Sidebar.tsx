@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { useUIStore, type View } from "@/store/ui-store";
+import { VitalsWidget } from "@/components/vitals/VitalsWidget";
 
 const NAV_ITEMS: Array<{ view: View; label: string; shortcut: string }> = [
   { view: "home", label: "Home", shortcut: "1" },
@@ -47,10 +48,12 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {/* Vitals widget slot — populated by VitalsWidget component */}
-      <div id="vitals-slot" className="p-2 border-t border-border-subtle">
-        {!collapsed && (
-          <p className="text-xs text-text-tertiary px-3 py-1">Vitals</p>
+      {/* Vitals widget — always visible at sidebar bottom */}
+      <div className="p-2 border-t border-border-subtle">
+        {!collapsed ? (
+          <VitalsWidget />
+        ) : (
+          <p className="text-xs text-text-tertiary text-center py-1">V</p>
         )}
       </div>
     </aside>

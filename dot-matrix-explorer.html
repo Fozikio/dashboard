@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fozikio — Dot Matrix Design Explorer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #08080a;
+    color: #c8c8d0;
+    font-size: 13px;
+    line-height: 1.5;
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    overflow: hidden;
+  }
+
+  .controls {
+    background: #111114;
+    border-right: 1px solid #1e1e24;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .controls h1 { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .controls .sub { font-size: 11px; color: #6e6e7a; margin-bottom: 20px; }
+
+  .section { margin-bottom: 20px; }
+  .section-title {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #6e6e7a; margin-bottom: 10px;
+    padding-bottom: 6px; border-bottom: 1px solid #1e1e24;
+  }
+  .control-row {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .control-row label { font-size: 12px; }
+  .control-row .val {
+    font-family: "JetBrains Mono", monospace; font-size: 11px; color: #4ade80;
+    min-width: 36px; text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; width: 110px; height: 4px;
+    background: #1e1e24; border-radius: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: #4ade80; cursor: pointer;
+  }
+  select {
+    background: #0a0a0c; color: #c8c8d0; border: 1px solid #1e1e24;
+    padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer; outline: none;
+  }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .preset-btn {
+    background: #0a0a0c; color: #c8c8d0; border: 1px solid #1e1e24;
+    padding: 5px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .preset-btn:hover { border-color: #4ade80; color: #fff; }
+  .preset-btn.active { border-color: #4ade80; background: rgba(74,222,128,0.1); color: #4ade80; }
+
+  .preview { overflow: auto; display: flex; flex-direction: column; }
+  .preview-main { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+
+  .demo-section { }
+  .demo-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #6e6e7a; margin-bottom: 12px;
+  }
+
+  .prompt-area {
+    background: #111114; border-top: 1px solid #1e1e24;
+    padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px;
+  }
+  .prompt-text { flex: 1; font-size: 12px; line-height: 1.6; color: #c8c8d0; max-height: 60px; overflow-y: auto; }
+  .copy-btn {
+    background: #4ade80; color: #000; border: none; padding: 6px 14px;
+    border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <h1>Dot Matrix Explorer</h1>
+  <p class="sub">Halftone / stipple aesthetic for Fozikio. Explore where dot-matrix rendering works in a dashboard.</p>
+
+  <div class="presets">
+    <button class="preset-btn active" onclick="applyPreset('editorial')">Editorial</button>
+    <button class="preset-btn" onclick="applyPreset('dense')">Dense Grid</button>
+    <button class="preset-btn" onclick="applyPreset('organic')">Organic</button>
+    <button class="preset-btn" onclick="applyPreset('minimal')">Minimal</button>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Dot Grid</div>
+    <div class="control-row">
+      <label>Grid spacing</label>
+      <input type="range" min="4" max="16" value="8" id="r-spacing" oninput="s.spacing=+this.value;u()">
+      <span class="val" id="v-spacing">8</span>
+    </div>
+    <div class="control-row">
+      <label>Max dot size</label>
+      <input type="range" min="1" max="8" value="3.5" step="0.5" id="r-maxDot" oninput="s.maxDot=+this.value;u()">
+      <span class="val" id="v-maxDot">3.5</span>
+    </div>
+    <div class="control-row">
+      <label>Min dot size</label>
+      <input type="range" min="0" max="3" value="0.5" step="0.25" id="r-minDot" oninput="s.minDot=+this.value;u()">
+      <span class="val" id="v-minDot">0.5</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Color</div>
+    <div class="control-row">
+      <label>Dot color</label>
+      <select id="sel-dotColor" onchange="s.dotColor=this.value;u()">
+        <option value="accent">Accent (green)</option>
+        <option value="white">White</option>
+        <option value="warm">Warm grey</option>
+        <option value="multi">Multi (by value)</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Background</label>
+      <select id="sel-bg" onchange="s.bg=this.value;u()">
+        <option value="dark">Dark (#08080a)</option>
+        <option value="surface">Surface (#111114)</option>
+        <option value="card">Card (#18181c)</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Dot opacity</label>
+      <input type="range" min="20" max="100" value="80" id="r-opacity" oninput="s.opacity=+this.value;u()">
+      <span class="val" id="v-opacity">80%</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Animation</div>
+    <div class="control-row">
+      <label>Animate</label>
+      <select id="sel-anim" onchange="s.anim=this.value;u()">
+        <option value="none">None (static)</option>
+        <option value="reveal">Reveal (fade in)</option>
+        <option value="pulse">Breathing pulse</option>
+        <option value="wave">Wave sweep</option>
+      </select>
+    </div>
+    <div class="control-row">
+      <label>Speed</label>
+      <input type="range" min="500" max="4000" value="2000" step="100" id="r-speed" oninput="s.speed=+this.value;u()">
+      <span class="val" id="v-speed">2.0s</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Demo Content</div>
+    <div class="control-row">
+      <label>Show</label>
+      <select id="sel-demo" onchange="s.demo=this.value;u()">
+        <option value="all">All demos</option>
+        <option value="chart">Chart only</option>
+        <option value="vitals">Vitals only</option>
+        <option value="texture">Texture only</option>
+        <option value="text">Text render only</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="preview">
+  <div class="preview-main" id="preview-main"></div>
+  <div class="prompt-area">
+    <div class="prompt-text" id="prompt-text">Adjust controls to explore dot matrix styles.</div>
+    <button class="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+  </div>
+</div>
+
+<script>
+var DEFAULTS = {
+  spacing: 8, maxDot: 3.5, minDot: 0.5,
+  dotColor: 'accent', bg: 'dark', opacity: 80,
+  anim: 'none', speed: 2000, demo: 'all',
+};
+var s = Object.assign({}, DEFAULTS);
+
+var PRESETS = {
+  editorial: Object.assign({}, DEFAULTS),
+  dense: { spacing: 5, maxDot: 2.5, minDot: 0.3, dotColor: 'white', bg: 'dark', opacity: 70, anim: 'none', speed: 2000, demo: 'all' },
+  organic: { spacing: 10, maxDot: 5, minDot: 0, dotColor: 'accent', bg: 'surface', opacity: 60, anim: 'pulse', speed: 3000, demo: 'all' },
+  minimal: { spacing: 12, maxDot: 2, minDot: 0.5, dotColor: 'warm', bg: 'dark', opacity: 40, anim: 'wave', speed: 2500, demo: 'all' },
+};
+
+function getBg() {
+  if (s.bg === 'surface') return '#111114';
+  if (s.bg === 'card') return '#18181c';
+  return '#08080a';
+}
+
+function getDotColor(value) {
+  if (s.dotColor === 'white') return 'rgba(220,220,230,' + (s.opacity/100) + ')';
+  if (s.dotColor === 'warm') return 'rgba(180,170,155,' + (s.opacity/100) + ')';
+  if (s.dotColor === 'multi') {
+    if (value > 0.7) return 'rgba(74,222,128,' + (s.opacity/100) + ')';
+    if (value > 0.4) return 'rgba(250,204,21,' + (s.opacity/100) + ')';
+    return 'rgba(248,113,113,' + (s.opacity/100) + ')';
+  }
+  return 'rgba(74,222,128,' + (s.opacity/100) + ')';
+}
+
+// Draw dot matrix on a canvas from a value function
+function drawDotMatrix(canvas, w, h, valueFn, animOffset) {
+  var ctx = canvas.getContext('2d');
+  canvas.width = w * (window.devicePixelRatio || 1);
+  canvas.height = h * (window.devicePixelRatio || 1);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, w, h);
+
+  var sp = s.spacing;
+  var cols = Math.floor(w / sp);
+  var rows = Math.floor(h / sp);
+  var offsetX = (w - cols * sp) / 2 + sp / 2;
+  var offsetY = (h - rows * sp) / 2 + sp / 2;
+
+  for (var r = 0; r < rows; r++) {
+    for (var c = 0; c < cols; c++) {
+      var x = offsetX + c * sp;
+      var y = offsetY + r * sp;
+      var nx = c / cols;
+      var ny = r / rows;
+      var val = valueFn(nx, ny, c, r);
+
+      // Animation modifiers
+      var animMul = 1;
+      if (s.anim === 'reveal') {
+        var progress = (animOffset || 0);
+        var dist = nx;
+        animMul = Math.max(0, Math.min(1, (progress - dist + 0.3) / 0.3));
+      } else if (s.anim === 'pulse') {
+        var t = (animOffset || 0);
+        animMul = 0.7 + 0.3 * Math.sin(t * Math.PI * 2 + nx * 3 + ny * 2);
+      } else if (s.anim === 'wave') {
+        var t2 = (animOffset || 0);
+        var wave = Math.sin(t2 * Math.PI * 2 + nx * 6);
+        animMul = 0.5 + 0.5 * wave;
+      }
+
+      val = Math.max(0, Math.min(1, val * animMul));
+      if (val < 0.02) continue;
+
+      var radius = s.minDot + (s.maxDot - s.minDot) * val;
+      if (radius < 0.1) continue;
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = getDotColor(val);
+      ctx.fill();
+    }
+  }
+}
+
+// Value functions for different demos
+function chartValueFn(nx, ny) {
+  // Bar chart made of dots
+  var bars = [0.6, 0.85, 0.45, 0.7, 0.9, 0.55, 0.75, 0.4, 0.8, 0.65, 0.5, 0.7];
+  var barIdx = Math.floor(nx * bars.length);
+  if (barIdx >= bars.length) barIdx = bars.length - 1;
+  var barH = bars[barIdx];
+  var barTop = 1 - barH;
+  if (ny < barTop) return 0.05; // faint grid above
+  var intensity = (ny - barTop) / barH;
+  return 0.3 + intensity * 0.7;
+}
+
+function vitalsValueFn(nx, ny) {
+  // 5 radial gauges in a row
+  var gaugeCount = 5;
+  var values = [0.7, 0.5, 0.6, 0.8, 0.2];
+  var gaugeIdx = Math.floor(nx * gaugeCount);
+  if (gaugeIdx >= gaugeCount) gaugeIdx = gaugeCount - 1;
+  var gx = (nx * gaugeCount) % 1;
+  var centerX = 0.5;
+  var centerY = 0.5;
+  var dx = gx - centerX;
+  var dy = ny - centerY;
+  var dist = Math.sqrt(dx * dx + dy * dy);
+  var angle = Math.atan2(dy, dx);
+  var normalAngle = (angle + Math.PI) / (2 * Math.PI);
+
+  if (dist > 0.42 || dist < 0.28) return 0.03;
+  if (normalAngle < values[gaugeIdx]) return 0.8;
+  return 0.1;
+}
+
+function textureValueFn(nx, ny) {
+  // Flowing organic texture using sine waves
+  var v = Math.sin(nx * 12 + ny * 4) * 0.5 + 0.5;
+  v *= Math.sin(ny * 8 - nx * 3) * 0.5 + 0.5;
+  v = v * 0.6 + 0.05;
+  // Add a slight radial fade
+  var cx = nx - 0.5, cy = ny - 0.5;
+  var rd = Math.sqrt(cx*cx + cy*cy) * 2;
+  v *= Math.max(0, 1 - rd * 0.8);
+  return v;
+}
+
+function textRenderValueFn(nx, ny) {
+  // Spell out "FOZIKIO" in dot matrix
+  var letters = {
+    F: [[1,1,1,1],[1,0,0,0],[1,1,1,0],[1,0,0,0],[1,0,0,0]],
+    O: [[0,1,1,0],[1,0,0,1],[1,0,0,1],[1,0,0,1],[0,1,1,0]],
+    Z: [[1,1,1,1],[0,0,1,0],[0,1,0,0],[1,0,0,0],[1,1,1,1]],
+    I: [[1,1,1],[0,1,0],[0,1,0],[0,1,0],[1,1,1]],
+    K: [[1,0,0,1],[1,0,1,0],[1,1,0,0],[1,0,1,0],[1,0,0,1]],
+  };
+  var word = ['F','O','Z','I','K','I','O'];
+  var totalW = 0;
+  word.forEach(function(ch) { totalW += (letters[ch] ? letters[ch][0].length : 3) + 1; });
+  totalW -= 1;
+
+  var gridX = Math.floor(nx * totalW);
+  var gridY = Math.floor(ny * 7);
+  if (gridY < 1 || gridY > 5) return 0.03;
+  var row = gridY - 1;
+
+  var colOffset = 0;
+  for (var i = 0; i < word.length; i++) {
+    var ch = word[i];
+    var mat = letters[ch];
+    if (!mat) { colOffset += 4; continue; }
+    var charW = mat[0].length;
+    if (gridX >= colOffset && gridX < colOffset + charW) {
+      var localCol = gridX - colOffset;
+      if (row < mat.length && localCol < mat[row].length) {
+        return mat[row][localCol] ? 0.9 : 0.04;
+      }
+    }
+    colOffset += charW + 1;
+  }
+  return 0.04;
+}
+
+// Animation loop
+var animFrames = {};
+var animRunning = false;
+
+function startAnim() {
+  if (animRunning) return;
+  if (s.anim === 'none') return;
+  animRunning = true;
+  var startTime = performance.now();
+
+  function tick() {
+    if (!animRunning) return;
+    var elapsed = performance.now() - startTime;
+    var progress = (elapsed % s.speed) / s.speed;
+
+    Object.keys(animFrames).forEach(function(id) {
+      var info = animFrames[id];
+      drawDotMatrix(info.canvas, info.w, info.h, info.valueFn, progress);
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function stopAnim() {
+  animRunning = false;
+  animFrames = {};
+}
+
+function registerCanvas(id, canvas, w, h, valueFn) {
+  animFrames[id] = { canvas: canvas, w: w, h: h, valueFn: valueFn };
+}
+
+// Build demos
+function buildDemo(container, id, label, w, h, valueFn) {
+  var section = document.createElement('div');
+  section.className = 'demo-section';
+
+  var lbl = document.createElement('div');
+  lbl.className = 'demo-label';
+  lbl.textContent = label;
+  section.appendChild(lbl);
+
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'border-radius:8px;overflow:hidden;background:' + getBg() + ';';
+
+  var canvas = document.createElement('canvas');
+  canvas.style.display = 'block';
+  drawDotMatrix(canvas, w, h, valueFn, 0);
+  wrap.appendChild(canvas);
+  section.appendChild(wrap);
+  container.appendChild(section);
+
+  if (s.anim !== 'none') {
+    registerCanvas(id, canvas, w, h, valueFn);
+  }
+}
+
+function render() {
+  stopAnim();
+  var main = document.getElementById('preview-main');
+  while (main.firstChild) main.removeChild(main.firstChild);
+
+  var previewW = main.clientWidth - 48;
+  if (previewW < 200) previewW = 600;
+
+  var show = s.demo;
+
+  if (show === 'all' || show === 'chart') {
+    // Dashboard-style header with dot matrix chart
+    var headerSection = document.createElement('div');
+    headerSection.className = 'demo-section';
+    var hl = document.createElement('div');
+    hl.className = 'demo-label';
+    hl.textContent = 'Chart — Ops activity as dot-density bar chart';
+    headerSection.appendChild(hl);
+
+    var chartWrap = document.createElement('div');
+    chartWrap.style.cssText = 'border-radius:8px;overflow:hidden;background:' + getBg() + ';padding:16px;';
+
+    var chartTitle = document.createElement('div');
+    chartTitle.style.cssText = 'font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;';
+    chartTitle.textContent = 'Ops Activity';
+    chartWrap.appendChild(chartTitle);
+
+    var chartSub = document.createElement('div');
+    chartSub.style.cssText = 'font-size:11px;color:#6e6e7a;margin-bottom:12px;font-family:"JetBrains Mono",monospace;';
+    chartSub.textContent = 'Last 12 sessions';
+    chartWrap.appendChild(chartSub);
+
+    var chartCanvas = document.createElement('canvas');
+    chartCanvas.style.display = 'block';
+    drawDotMatrix(chartCanvas, previewW - 32, 160, chartValueFn, 0);
+    chartWrap.appendChild(chartCanvas);
+
+    var axisRow = document.createElement('div');
+    axisRow.style.cssText = 'display:flex;justify-content:space-between;margin-top:6px;font-size:10px;color:#6e6e7a;font-family:"JetBrains Mono",monospace;';
+    ['S1','S2','S3','S4','S5','S6','S7','S8','S9','S10','S11','S12'].forEach(function(l) {
+      var sp = document.createElement('span');
+      sp.textContent = l;
+      axisRow.appendChild(sp);
+    });
+    chartWrap.appendChild(axisRow);
+
+    headerSection.appendChild(chartWrap);
+    main.appendChild(headerSection);
+
+    if (s.anim !== 'none') registerCanvas('chart', chartCanvas, previewW - 32, 160, chartValueFn);
+  }
+
+  if (show === 'all' || show === 'vitals') {
+    buildDemo(main, 'vitals', 'Vitals — Gauge arcs rendered as dot density', previewW, 140, vitalsValueFn);
+  }
+
+  if (show === 'all' || show === 'texture') {
+    buildDemo(main, 'texture', 'Background texture — Organic flow pattern', previewW, 200, textureValueFn);
+  }
+
+  if (show === 'all' || show === 'text') {
+    buildDemo(main, 'text', 'Brand text — "FOZIKIO" rendered in dot matrix', previewW, 100, textRenderValueFn);
+  }
+
+  // Comparison strip: show same data as standard vs dot matrix
+  if (show === 'all') {
+    var compSection = document.createElement('div');
+    compSection.className = 'demo-section';
+    var cl = document.createElement('div');
+    cl.className = 'demo-label';
+    cl.textContent = 'Mini dashboard mockup — dot matrix integrated';
+    compSection.appendChild(cl);
+
+    var mockup = document.createElement('div');
+    mockup.style.cssText = 'border-radius:8px;overflow:hidden;background:' + getBg() + ';padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px;';
+
+    // Left: metrics with dot texture behind
+    var leftCard = document.createElement('div');
+    leftCard.style.cssText = 'position:relative;border-radius:6px;overflow:hidden;padding:16px;background:#111114;';
+    var texCanvas = document.createElement('canvas');
+    texCanvas.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;opacity:0.15;';
+    var lw = Math.floor((previewW - 56) / 2);
+    drawDotMatrix(texCanvas, lw, 120, textureValueFn, 0);
+    leftCard.appendChild(texCanvas);
+
+    var metricVal = document.createElement('div');
+    metricVal.style.cssText = 'position:relative;font-size:32px;font-weight:600;font-family:"JetBrains Mono",monospace;color:#4ade80;';
+    metricVal.textContent = '0.82';
+    leftCard.appendChild(metricVal);
+    var metricLbl = document.createElement('div');
+    metricLbl.style.cssText = 'position:relative;font-size:10px;text-transform:uppercase;letter-spacing:0.06em;color:#6e6e7a;margin-top:4px;';
+    metricLbl.textContent = 'Coherence Score';
+    leftCard.appendChild(metricLbl);
+    mockup.appendChild(leftCard);
+
+    if (s.anim !== 'none') registerCanvas('mockTex', texCanvas, lw, 120, textureValueFn);
+
+    // Right: mini chart
+    var rightCard = document.createElement('div');
+    rightCard.style.cssText = 'border-radius:6px;overflow:hidden;padding:16px;background:#111114;';
+    var rTitle = document.createElement('div');
+    rTitle.style.cssText = 'font-size:12px;font-weight:600;color:#fff;margin-bottom:8px;';
+    rTitle.textContent = 'Session Activity';
+    rightCard.appendChild(rTitle);
+    var miniChart = document.createElement('canvas');
+    miniChart.style.display = 'block';
+    drawDotMatrix(miniChart, lw - 32, 80, chartValueFn, 0);
+    rightCard.appendChild(miniChart);
+    mockup.appendChild(rightCard);
+
+    if (s.anim !== 'none') registerCanvas('mockChart', miniChart, lw - 32, 80, chartValueFn);
+
+    compSection.appendChild(mockup);
+    main.appendChild(compSection);
+  }
+
+  if (s.anim !== 'none') startAnim();
+}
+
+function u() {
+  document.getElementById('v-spacing').textContent = s.spacing;
+  document.getElementById('v-maxDot').textContent = s.maxDot;
+  document.getElementById('v-minDot').textContent = s.minDot;
+  document.getElementById('v-opacity').textContent = s.opacity + '%';
+  document.getElementById('v-speed').textContent = (s.speed / 1000).toFixed(1) + 's';
+  render();
+  updatePrompt();
+}
+
+function updatePrompt() {
+  var parts = [];
+  var D = DEFAULTS;
+  parts.push('dot-matrix / halftone rendering style');
+  if (s.spacing !== D.spacing) parts.push(s.spacing + 'px grid spacing' + (s.spacing < 6 ? ' (dense, newspaper-like)' : s.spacing > 10 ? ' (airy, editorial)' : ''));
+  if (s.maxDot !== D.maxDot) parts.push('max dot radius ' + s.maxDot + 'px');
+  if (s.dotColor !== D.dotColor) parts.push(s.dotColor + ' dot coloring' + (s.dotColor === 'multi' ? ' (value-mapped: green/amber/red)' : ''));
+  if (s.opacity !== D.opacity) parts.push(s.opacity + '% dot opacity' + (s.opacity < 50 ? ' (very subtle, texture-only)' : ''));
+  if (s.anim !== D.anim) parts.push(s.anim + ' animation at ' + (s.speed/1000).toFixed(1) + 's cycle');
+
+  var useCases = [];
+  if (s.demo === 'all' || s.demo === 'chart') useCases.push('charts rendered as dot-density visualizations');
+  if (s.demo === 'all' || s.demo === 'vitals') useCases.push('vitals gauges as dot arcs');
+  if (s.demo === 'all' || s.demo === 'texture') useCases.push('subtle background textures behind cards');
+  if (s.demo === 'all' || s.demo === 'text') useCases.push('brand text in dot-matrix rendering');
+
+  var prompt = 'Apply a ' + parts.join('; ') + '. Use cases: ' + useCases.join(', ') + '. Implement as a reusable Canvas-based React component (DotMatrix) that accepts a value function and renders the halftone grid.';
+  document.getElementById('prompt-text').textContent = prompt;
+}
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  if (!p) return;
+  Object.keys(p).forEach(function(k) { s[k] = p[k]; });
+  document.getElementById('r-spacing').value = s.spacing;
+  document.getElementById('r-maxDot').value = s.maxDot;
+  document.getElementById('r-minDot').value = s.minDot;
+  document.getElementById('r-opacity').value = s.opacity;
+  document.getElementById('r-speed').value = s.speed;
+  document.getElementById('sel-dotColor').value = s.dotColor;
+  document.getElementById('sel-bg').value = s.bg;
+  document.getElementById('sel-anim').value = s.anim;
+  document.getElementById('sel-demo').value = s.demo;
+  document.querySelectorAll('.preset-btn').forEach(function(b) {
+    b.classList.toggle('active', b.textContent.toLowerCase() === name);
+  });
+  u();
+}
+
+function copyPrompt() {
+  var text = document.getElementById('prompt-text').textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    var btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(function() { btn.textContent = 'Copy Prompt'; }, 1500);
+  });
+}
+
+// Init
+u();
+</script>
+</body>
+</html>

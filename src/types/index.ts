@@ -228,6 +228,35 @@ export interface BoardItem {
   linkedPr?: { state: string; url: string };
 }
 
+// ---- Memories ----
+
+export interface Memory {
+  id: string;
+  content: string;
+  concept_id: string;
+  concept_name?: string;
+  salience?: number;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface MemoryQuery {
+  concept_id: string;
+  limit?: number;
+}
+
+export interface MemoriesResponse {
+  memories: Memory[];
+  count: number;
+}
+
+export interface ConceptSearchResult {
+  id: string;
+  name: string;
+  definition: string;
+  score: number;
+}
+
 // ---- Settings ----
 
 export interface Settings {

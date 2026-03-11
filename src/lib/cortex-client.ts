@@ -21,6 +21,9 @@ import type {
   ContentPatch,
   CoherenceData,
   StatsData,
+  MemoriesResponse,
+  MemoryQuery,
+  ConceptSearchResult,
 } from "@/types";
 
 function getSettings() {
@@ -119,7 +122,12 @@ export const cortex = {
   },
   coherence: () => get<CoherenceData>("/api/coherence"),
   stats: () => get<StatsData>("/api/stats"),
-  search: (q: string) => get<{ results: Array<{ id: string; name: string; definition: string; score: number }> }>("/api/search", { q }),
+  search: (q: string) => get<{ results: ConceptSearchResult[] }>("/api/search", { q }),
+
+  memories: {
+    list: (query: MemoryQuery) =>
+      get<MemoriesResponse>("/api/memories", query as Record<string, unknown>),
+  },
 
   ops: {
     list: (params?: OpsQuery) => get<OpsResponse>("/api/v2/ops", params as Record<string, unknown>),

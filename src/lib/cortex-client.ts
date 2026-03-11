@@ -124,7 +124,7 @@ export const cortex = {
   coherence: () => get<CoherenceData>("/api/coherence"),
   stats: () => get<StatsData>("/api/stats"),
   search: (q: string, top_k?: number) => get<{ results: Array<{ id: string; name: string; definition: string; score: number; category?: string; salience?: number }> }>("/api/search", { q, top_k }),
-  neighbors: (id: string) => post<{ neighbors: Array<{ id: string; name: string; definition: string; relation: string; weight: number }> }>("/api/v2/graph/neighbors", { id }),
+  neighbors: (id: string) => post<{ neighbors: Array<{ id: string; name: string; definition: string; relation: string; weight: number }> }>("/api/v2/graph/neighbors", { concept_id: id }),
   memories: (params?: { limit?: number; offset?: number }) => get<{ memories: Array<{ id: string; content: string; nodeType: string; tags: string[]; retentionStrength: number; storageStrength: number; retrievalStrength: number; createdAt: string; updatedAt: string; source?: string; combinedScore: number }> }>("/api/memories", params as Record<string, unknown>),
   retrievalAudit: (days?: number) => get<RetrievalAudit>("/api/v2/retrieval-feedback/audit", { days }),
 

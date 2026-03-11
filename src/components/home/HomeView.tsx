@@ -13,11 +13,14 @@ import { SystemCard, SystemCardHeader, SystemCardBody } from "@/components/ui/Sy
 import { SystemBadge } from "@/components/ui/SystemBadge";
 import { Shimmer } from "@/components/ui/Shimmer";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useMemo } from "react";
-import { DotMatrix, barChart, areaChart, compose, backgroundTexture, region } from "@/components/dot-matrix";
-import type { ValueFunction } from "@/components/dot-matrix";
-import { useVitals } from "@/hooks/use-vitals";
+import { useMemo, Suspense, lazy } from "react";
+import { motion } from "framer-motion";
 import type { ThreadKind, ThreadStatus } from "@/types";
+
+// Async-load the WebGL viz — ~600KB Three.js chunk only loads when needed
+const CortexViz = lazy(() =>
+  import("@/components/cortex-viz/CortexViz").then((m) => ({ default: m.CortexViz }))
+);
 
 // ---- Constants ----
 
@@ -68,8 +71,6 @@ function SectionSkeleton({ rows = 3 }: { rows?: number }) {
 export function HomeView() {
   const { data: homeData, isLoading: homeLoading } = useHome();
   const { data: coherenceData, isLoading: coherenceLoading } = useCoherence();
-  const { data: vitalsData } = useVitals();
-
   const { data: boardItems, isLoading: boardLoading } = useQuery({
     queryKey: ["board"],
     queryFn: fetchBoardItems,
@@ -133,46 +134,33 @@ export function HomeView() {
     return { cron, interactive, cronRatio: cron / total, interactiveRatio: interactive / total };
   }, [opsEntries]);
 
-  // ---- Vitals dot-matrix: bar chart of vitals + activity area ----
-  const vitalsValueFn: ValueFunction = useMemo(() => {
-    const dims = [
-      { key: "curiosity", inverted: false },
-      { key: "connection", inverted: false },
-      { key: "confidence", inverted: false },
-      { key: "creative_energy", inverted: false },
-      { key: "frustration", inverted: true },
-    ] as const;
+  // ---- Cortex state for the viz ----
+  const coherenceScore = coherenceData?.coherence ?? 0;
+  const activityLevel = useMemo(() => {
+    if (dailyActivity.length === 0) return 0;
+    const recent = dailyActivity.slice(-3);
+    return recent.reduce((a, b) => a + b, 0) / recent.length;
+  }, [dailyActivity]);
 
-    const values = dims.map((d) => {
-      const raw = vitalsData?.vitals[d.key]?.value ?? 0;
-      return d.inverted ? 1 - raw : raw;
-    });
-
-    // Left 40%: vitals bar chart
-    const vitalsChart = region(barChart(values, 0.06), 0, 0, 0.4, 1);
-
-    // Right 55%: activity area chart
-    const activityChart = region(
-      areaChart(dailyActivity, true),
-      0.45, 0.1, 1, 0.9
-    );
-
-    return compose(backgroundTexture(0.04), vitalsChart, activityChart);
-  }, [vitalsData, dailyActivity]);
-
-  const vitalLabels = ["CUR", "CON", "CNF", "CRE", "FRU"];
-  const vitalValues = [
-    vitalsData?.vitals.curiosity?.value,
-    vitalsData?.vitals.connection?.value,
-    vitalsData?.vitals.confidence?.value,
-    vitalsData?.vitals.creative_energy?.value,
-    vitalsData?.vitals.frustration?.value,
-  ];
+  // ---- Framer Motion stagger container ----
+  const stagger = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.07 } },
+  };
+  const fadeUp = {
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
+  };
 
   return (
-    <div className="flex flex-col gap-3 h-full overflow-y-auto">
+    <motion.div
+      variants={stagger}
+      initial="hidden"
+      animate="show"
+      className="flex flex-col gap-3 h-full overflow-y-auto"
+    >
       {/* ── Row 1: Board pipeline summary ── */}
-      <div className="flex items-center gap-3 font-mono text-xs">
+      <motion.div variants={fadeUp} className="flex items-center gap-3 font-mono text-xs">
         <span className="text-text-tertiary uppercase tracking-wider">Board</span>
         {boardLoading ? (
           <Shimmer className="h-4 w-48" />
@@ -195,11 +183,11 @@ export function HomeView() {
             </span>
           ))
         )}
-      </div>
+      </motion.div>
 
       {/* ── Row 2: Active work (WIP + Ready) — only when board has items ── */}
       {(wipItems.length > 0 || readyItems.length > 0) && (
-        <div className="grid grid-cols-2 gap-3">
+        <motion.div variants={fadeUp} className="grid grid-cols-2 gap-3">
           <SystemCard>
             <SystemCardHeader
               action={wipItems.length > 0 ? <SystemBadge variant="warn">{wipItems.length}</SystemBadge> : undefined}
@@ -232,46 +220,44 @@ export function HomeView() {
               )}
             </SystemCardBody>
           </SystemCard>
-        </div>
+        </motion.div>
       )}
 
-      {/* ── Row 3: Vitals + Activity dot-matrix (when connected) ── */}
-      {vitalsData && (
-        <div className="relative rounded-[3px] border border-border-subtle bg-surface-1 overflow-hidden">
-          <DotMatrix
-            value={vitalsValueFn}
-            spacing={5}
-            maxRadius={2.5}
-            minRadius={0.3}
-            color="warm"
-            opacity={0.85}
-            animation="pulse"
-            animationSpeed={2.5}
+      {/* ── Row 3: Cortex pulse — living system visualization ── */}
+      <motion.div variants={fadeUp} className="relative rounded-md border border-border-subtle overflow-hidden bg-[oklch(0.10_0.01_240)]">
+        <Suspense
+          fallback={
+            <div className="h-[88px] w-full flex items-center justify-center">
+              <span className="font-mono text-[10px] text-text-tertiary animate-pulse">cortex loading...</span>
+            </div>
+          }
+        >
+          <CortexViz
+            coherence={coherenceScore}
+            activity={activityLevel}
+            memoryCount={homeData?.memory_count ?? 0}
+            height={88}
             className="w-full"
-            height={120}
           />
-          {/* Vitals labels (left 40%) */}
-          <div className="absolute left-0 bottom-0 w-[40%] flex items-end justify-around px-2 pb-1.5 pointer-events-none">
-            {vitalLabels.map((label, i) => (
-              <span key={label} className="font-mono text-[9px] text-text-tertiary tabular-nums text-center">
-                {label}
-                <br />
-                <span className="text-text-secondary">{(vitalValues[i] ?? 0).toFixed(1)}</span>
-              </span>
-            ))}
-          </div>
-          {/* Activity label (right side) */}
-          <div className="absolute right-2 top-1.5 pointer-events-none">
-            <span className="font-mono text-[9px] text-text-tertiary uppercase tracking-wider">
-              14d Activity
-            </span>
-          </div>
+        </Suspense>
+        {/* Cortex status overlay — minimal, bottom edge */}
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-3 py-1.5 pointer-events-none bg-gradient-to-t from-[oklch(0.10_0.01_240)] to-transparent">
+          <span className="font-mono text-[10px] text-text-tertiary flex items-center gap-1.5">
+            <span className={cn(
+              "inline-block w-1.5 h-1.5 rounded-full",
+              coherenceScore > 0.8 ? "bg-success" : coherenceScore >= 0.6 ? "bg-warning" : coherenceScore > 0 ? "bg-danger" : "bg-text-tertiary"
+            )} />
+            {coherenceScore > 0 ? `${(coherenceScore * 100).toFixed(0)}% coherent` : "connecting..."}
+          </span>
+          <span className="font-mono text-[10px] text-text-tertiary">
+            {homeData?.memory_count ? `${homeData.memory_count} memories` : ""}
+          </span>
         </div>
-      )}
+      </motion.div>
 
       {/* ── Row 4: Session stats strip ── */}
       {opsEntries.length > 0 && (
-        <div className="flex items-center gap-4 font-mono text-xs text-text-tertiary px-1">
+        <motion.div variants={fadeUp} className="flex items-center gap-4 font-mono text-xs text-text-tertiary px-1">
           <span>
             <span className="text-text-secondary">{opsEntries.length}</span> ops entries
           </span>
@@ -301,11 +287,11 @@ export function HomeView() {
               </span>
             </span>
           )}
-        </div>
+        </motion.div>
       )}
 
       {/* ── Row 5: Recent Ops + Open Threads ── */}
-      <div className="grid grid-cols-2 gap-3">
+      <motion.div variants={fadeUp} className="grid grid-cols-2 gap-3">
         <SystemCard>
           <SystemCardHeader>Recent Ops</SystemCardHeader>
           <SystemCardBody>
@@ -373,14 +359,16 @@ export function HomeView() {
             )}
           </SystemCardBody>
         </SystemCard>
-      </div>
+      </motion.div>
 
       {/* ── Row 6: Signals ── */}
-      <SignalsPanel
-        coherence={coherenceData}
-        homeData={homeData}
-        isLoading={homeLoading || coherenceLoading}
-      />
-    </div>
+      <motion.div variants={fadeUp}>
+        <SignalsPanel
+          coherence={coherenceData}
+          homeData={homeData}
+          isLoading={homeLoading || coherenceLoading}
+        />
+      </motion.div>
+    </motion.div>
   );
 }

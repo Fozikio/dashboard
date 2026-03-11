@@ -25,8 +25,14 @@ import type {
 
 function getSettings() {
   const raw = localStorage.getItem("fozikio-settings");
-  if (!raw) return null;
-  return JSON.parse(raw) as { cortexUrl: string; cortexToken: string };
+  if (raw) {
+    return JSON.parse(raw) as { cortexUrl: string; cortexToken: string };
+  }
+  // Fall back to env vars for dev
+  const cortexUrl = import.meta.env.VITE_CORTEX_URL;
+  const cortexToken = import.meta.env.VITE_CORTEX_TOKEN;
+  if (cortexUrl) return { cortexUrl, cortexToken: cortexToken ?? "" };
+  return null;
 }
 
 async function request<T>(
@@ -96,7 +102,21 @@ async function patch<T>(path: string, body: unknown): Promise<T> {
 
 export const cortex = {
   home: () => get<HomeData>("/api/home"),
-  vitals: () => get<VitalsData>("/api/vitals"),
+  vitals: async (): Promise<VitalsData> => {
+    // API returns vitals as array — transform to keyed record
+    const raw = await get<{ vitals: Array<{ dimension: string; value: number; baseline: number; decay_rate?: number; note: string; last_updated?: string }> }>("/api/vitals");
+    const vitals: VitalsData["vitals"] = {};
+    for (const v of raw.vitals) {
+      vitals[v.dimension] = {
+        value: v.value,
+        baseline: v.baseline,
+        decay_rate: v.decay_rate ?? 0,
+        note: v.note,
+        last_updated: v.last_updated ?? new Date().toISOString(),
+      };
+    }
+    return { vitals, triggers: [] };
+  },
   coherence: () => get<CoherenceData>("/api/coherence"),
   stats: () => get<StatsData>("/api/stats"),
   search: (q: string) => get<{ results: Array<{ id: string; name: string; definition: string; score: number }> }>("/api/search", { q }),

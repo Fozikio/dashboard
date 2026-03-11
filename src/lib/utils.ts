@@ -5,10 +5,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Parse a timestamp that may be an ISO string or a Firestore {_seconds, _nanoseconds} object */
+function parseTimestamp(timestamp: unknown): number {
+  if (typeof timestamp === "string") return new Date(timestamp).getTime();
+  if (timestamp && typeof timestamp === "object" && "_seconds" in timestamp) {
+    return (timestamp as { _seconds: number })._seconds * 1000;
+  }
+  return NaN;
+}
+
 /** Format a timestamp to relative time (e.g., "3m ago", "2h ago") */
 export function timeAgo(timestamp: string): string {
   const now = Date.now();
-  const then = new Date(timestamp).getTime();
+  const then = parseTimestamp(timestamp);
+  if (isNaN(then)) return "";
   const diff = Math.floor((now - then) / 1000);
 
   if (diff < 60) return "just now";

@@ -3,6 +3,9 @@
 // ============================================================================
 
 import { cn } from "@/lib/utils";
+import { SystemCard, SystemCardHeader, SystemCardBody } from "@/components/ui/SystemCard";
+import { SystemBadge } from "@/components/ui/SystemBadge";
+import { Shimmer } from "@/components/ui/Shimmer";
 import type { CoherenceData, HomeData, Thread } from "@/types";
 
 interface SignalsPanelProps {
@@ -30,84 +33,87 @@ export function SignalsPanel({ coherence, homeData, isLoading }: SignalsPanelPro
   ) ?? [];
 
   const signals = homeData?.signals ?? [];
-
-  const hasItems =
-    coherence !== undefined || blockedThreads.length > 0 || signals.length > 0;
+  const attentionCount = blockedThreads.length + signals.length;
 
   if (isLoading) {
     return (
-      <div className="bg-surface-1 rounded-lg p-4">
-        <h2 className="text-xs font-medium text-text-tertiary uppercase tracking-wider mb-3">
-          Signals
-        </h2>
-        <p className="text-xs text-text-tertiary">Loading...</p>
-      </div>
-    );
-  }
-
-  if (!hasItems) {
-    return (
-      <div className="bg-surface-1 rounded-lg p-4">
-        <h2 className="text-xs font-medium text-text-tertiary uppercase tracking-wider mb-3">
-          Signals
-        </h2>
-        <p className="text-xs text-text-tertiary">All clear.</p>
-      </div>
+      <SystemCard>
+        <SystemCardHeader>Signals</SystemCardHeader>
+        <SystemCardBody>
+          <div className="space-y-2">
+            <Shimmer className="h-3 w-48" />
+            <Shimmer className="h-3 w-36" />
+          </div>
+        </SystemCardBody>
+      </SystemCard>
     );
   }
 
   return (
-    <div className="bg-surface-1 rounded-lg p-4">
-      <h2 className="text-xs font-medium text-text-tertiary uppercase tracking-wider mb-3">
-        Signals / Attention Needed
-      </h2>
-
-      <ul className="space-y-2">
-        {/* Coherence score */}
-        {coherence !== undefined && (
-          <li className="flex items-center gap-2 text-sm">
-            <span className="text-text-tertiary shrink-0">Coherence</span>
-            <span
-              className={cn(
-                "font-mono tabular-nums font-medium",
-                coherenceColor(coherence.coherence_score)
-              )}
-            >
-              {coherence.coherence_score.toFixed(2)}
-            </span>
-            <span
-              className={cn(
-                "text-xs",
-                coherenceColor(coherence.coherence_score)
-              )}
-            >
-              ({coherenceLabel(coherence.coherence_score)})
-            </span>
-            {coherence.contradictions > 0 && (
-              <span className="text-xs text-danger ml-auto">
-                {coherence.contradictions} contradiction
-                {coherence.contradictions !== 1 ? "s" : ""}
+    <SystemCard>
+      <SystemCardHeader
+        action={
+          attentionCount > 0 ? (
+            <SystemBadge variant="danger" dot>{attentionCount} alert{attentionCount !== 1 ? "s" : ""}</SystemBadge>
+          ) : (
+            <SystemBadge variant="live">All clear</SystemBadge>
+          )
+        }
+      >
+        Signals
+      </SystemCardHeader>
+      <SystemCardBody>
+        <ul className="space-y-2">
+          {/* Coherence score */}
+          {coherence !== undefined && (
+            <li className="flex items-center gap-2 text-sm">
+              <span className="text-text-tertiary shrink-0">Coherence</span>
+              <span
+                className={cn(
+                  "font-mono tabular-nums font-medium",
+                  coherenceColor(coherence.coherence)
+                )}
+              >
+                {coherence.coherence.toFixed(2)}
               </span>
-            )}
-          </li>
-        )}
+              <span
+                className={cn(
+                  "text-xs",
+                  coherenceColor(coherence.coherence)
+                )}
+              >
+                ({coherenceLabel(coherence.coherence)})
+              </span>
+              {coherence.unresolved_contradictions > 0 && (
+                <SystemBadge variant="danger" className="ml-auto">
+                  {coherence.unresolved_contradictions} contradiction{coherence.unresolved_contradictions !== 1 ? "s" : ""}
+                </SystemBadge>
+              )}
+            </li>
+          )}
 
-        {/* Blocked threads */}
-        {blockedThreads.map((t) => (
-          <li key={t.id} className="flex items-start gap-2 text-sm">
-            <span className="shrink-0 text-danger text-xs mt-0.5">BLOCKED</span>
-            <span className="text-text-secondary">{t.title}</span>
-          </li>
-        ))}
+          {/* Blocked threads */}
+          {blockedThreads.map((t) => (
+            <li key={t.id} className="flex items-start gap-2 text-sm">
+              <SystemBadge variant="danger" className="mt-0.5 shrink-0">Blocked</SystemBadge>
+              <span className="text-text-secondary">{t.title}</span>
+            </li>
+          ))}
 
-        {/* Signals from home data */}
-        {signals.map((s) => (
-          <li key={s.id} className="flex items-start gap-2 text-sm">
-            <span className="shrink-0 text-warning text-xs mt-0.5">SIGNAL</span>
-            <span className="text-text-secondary">{s.name}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+          {/* Signals from home data */}
+          {signals.map((s) => (
+            <li key={s.id} className="flex items-start gap-2 text-sm">
+              <SystemBadge variant="warn" className="mt-0.5 shrink-0">{s.type}</SystemBadge>
+              <span className="text-text-secondary">{s.description}</span>
+            </li>
+          ))}
+
+          {/* All clear state */}
+          {coherence === undefined && blockedThreads.length === 0 && signals.length === 0 && (
+            <li className="text-sm text-text-tertiary">No signals to report.</li>
+          )}
+        </ul>
+      </SystemCardBody>
+    </SystemCard>
   );
 }

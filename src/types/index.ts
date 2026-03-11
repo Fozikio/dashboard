@@ -185,10 +185,10 @@ export interface ContentPatch {
 // ---- Home ----
 
 export interface HomeData {
-  vitals: VitalsData["vitals"];
-  threads: Array<Pick<Thread, "id" | "title" | "status" | "kind" | "priority" | "next_step">>;
-  signals: Array<{ id: string; name: string; definition: string }>;
-  recent_observations: Array<{ id: string; content: string; created_at: string }>;
+  vitals: Array<{ dimension: string; value: number; baseline: number; note: string }>;
+  threads: Array<Pick<Thread, "id" | "title" | "status" | "kind" | "priority" | "next_step"> & { updated_at?: string }>;
+  signals: Array<{ id: string; type: string; description: string; priority: string; created_at: string }>;
+  recent_observations: Array<{ id: string; content: string; salience?: number; created_at: string }>;
   memory_count: number;
   ts: string;
 }
@@ -209,9 +209,10 @@ export interface StatsData {
 
 export interface CoherenceData {
   total_memories: number;
-  contradictions: number;
-  tensions: number;
-  coherence_score: number;
+  unresolved_contradictions: number;
+  unresolved_tensions: number;
+  coherence: number;
+  interpretation: string;
 }
 
 // ---- Board (GitHub Projects) ----

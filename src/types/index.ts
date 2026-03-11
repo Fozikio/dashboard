@@ -43,18 +43,20 @@ export interface OpsEntry {
   project: string | null;
   status: OpsStatus;
   session_type: "interactive" | "cron";
-  seed_type?: string;
+  session_ref: string | null;
+  seed_type: string | null;
   blocked?: string;
   next?: string;
   keywords: string[];
   created_at: string;
-  updated_at: string;
+  updated_at: string | null;
 }
 
 export interface OpsQuery {
   project?: string;
   type?: OpsEntryType;
   status?: OpsStatus;
+  session_ref?: string;
   days?: number;
   keyword?: string;
   limit?: number;

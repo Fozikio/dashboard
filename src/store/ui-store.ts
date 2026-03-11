@@ -16,7 +16,9 @@ interface UIState {
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: (open: boolean) => void;
 
-  // Ops filters
+  // Ops filters + view mode
+  opsViewMode: "log" | "trace";
+  setOpsViewMode: (mode: "log" | "trace") => void;
   opsFilter: {
     project?: string;
     type?: string;
@@ -59,6 +61,8 @@ export const useUIStore = create<UIState>()(
       commandPaletteOpen: false,
       setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
 
+      opsViewMode: "trace",
+      setOpsViewMode: (mode) => set({ opsViewMode: mode }),
       opsFilter: {},
       setOpsFilter: (filter) =>
         set((state) => ({ opsFilter: { ...state.opsFilter, ...filter } })),

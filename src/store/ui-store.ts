@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type View = "home" | "board" | "ops" | "threads" | "content";
+export type View = "home" | "board" | "ops" | "threads" | "content" | "explore" | "memory" | "finance" | "agents" | "ml" | "retrieval" | "settings";
 
 interface UIState {
   // Navigation

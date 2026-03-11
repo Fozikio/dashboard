@@ -15,7 +15,7 @@ function parseTimestamp(timestamp: unknown): number {
 }
 
 /** Format a timestamp to relative time (e.g., "3m ago", "2h ago") */
-export function timeAgo(timestamp: string): string {
+export function timeAgo(timestamp: string | unknown): string {
   const now = Date.now();
   const then = parseTimestamp(timestamp);
   if (isNaN(then)) return "";
@@ -25,12 +25,14 @@ export function timeAgo(timestamp: string): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(timestamp).toLocaleDateString();
+  return new Date(then).toLocaleDateString();
 }
 
 /** Format a timestamp to short date-time */
-export function formatDateTime(timestamp: string): string {
-  return new Date(timestamp).toLocaleString(undefined, {
+export function formatDateTime(timestamp: string | unknown): string {
+  const ms = parseTimestamp(timestamp);
+  if (isNaN(ms)) return "";
+  return new Date(ms).toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",

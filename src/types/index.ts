@@ -228,6 +228,79 @@ export interface BoardItem {
   linkedPr?: { state: string; url: string };
 }
 
+// ---- Telemetry ----
+
+export interface AgentSession {
+  id: string;
+  agent: string;
+  model: string;
+  duration_ms: number;
+  num_turns: number;
+  cost_usd: number;
+  outcome: "success" | "timeout" | "error" | "skipped";
+  summary: string;
+  session_id: string;
+  timestamp: string | { _seconds: number; _nanoseconds: number };
+  created_at: string | { _seconds: number; _nanoseconds: number };
+}
+
+export interface DailyCost {
+  id: string;
+  date: string;
+  total_usd: number;
+  sessions_count: number;
+  errors_count: number;
+  by_agent: Record<string, number>;
+  by_model: Record<string, number>;
+}
+
+export interface RevenueEvent {
+  id: string;
+  type: "bounty_found" | "bounty_submitted" | "bounty_paid" | "trade_executed" | "content_published" | "sale" | "other";
+  agent: string;
+  amount_usd: number;
+  description: string;
+  timestamp: string | { _seconds: number; _nanoseconds: number };
+  created_at: string | { _seconds: number; _nanoseconds: number };
+}
+
+// ---- Retrieval Audit ----
+
+export interface RetrievalAudit {
+  period_days: number;
+  trace_count: number;
+  router_calls: number;
+  direct_calls: number;
+  overall: {
+    retry_rate: string;
+    reference_rate: string;
+    total_retries: number;
+    total_referenced: number;
+  };
+  tool_usage: Record<string, number>;
+  retries_by_tool: Record<string, number>;
+  retry_flows: Record<string, Record<string, number>>;
+  heuristic_rules: Array<{
+    rule: string;
+    fires: number;
+    retries: number;
+    accuracy: string;
+  }>;
+  ml_classifier?: {
+    traces_with_ml: number;
+    coverage: string;
+    avg_confidence: string;
+    agreement_rate: string;
+    disagree_retry_rate: string;
+    intent_distribution: Array<{
+      intent: string;
+      count: number;
+      retries: number;
+      retry_rate: string;
+    }>;
+  };
+}
+
 // ---- Settings ----
 
 export interface Settings {

@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   Fozikio Dashboard — Design System
+   OKLCH color tokens, dark-mode-first, monochrome + one accent
+   ============================================================================ */
+
+@theme {
+  /* Surface layers — increasing lightness */
+  --color-surface-0: oklch(0.12 0.01 260);
+  --color-surface-1: oklch(0.16 0.01 260);
+  --color-surface-2: oklch(0.20 0.01 260);
+  --color-surface-3: oklch(0.24 0.01 260);
+
+  /* Text hierarchy */
+  --color-text-primary: oklch(0.93 0.01 260);
+  --color-text-secondary: oklch(0.65 0.01 260);
+  --color-text-tertiary: oklch(0.45 0.01 260);
+
+  /* Accent — one color, used sparingly */
+  --color-accent: oklch(0.65 0.18 275);
+  --color-accent-soft: oklch(0.65 0.18 275 / 0.15);
+  --color-accent-hover: oklch(0.72 0.18 275);
+
+  /* Semantic — status only */
+  --color-success: oklch(0.60 0.15 155);
+  --color-warning: oklch(0.65 0.15 75);
+  --color-danger: oklch(0.55 0.15 25);
+  --color-info: oklch(0.60 0.12 230);
+
+  /* Borders */
+  --color-border: oklch(0.25 0.005 260);
+  --color-border-subtle: oklch(0.20 0.005 260);
+
+  /* Board status (matches GitHub-style labels) */
+  --color-board-backlog: oklch(0.45 0.01 260);
+  --color-board-ready: oklch(0.60 0.12 230);
+  --color-board-progress: oklch(0.65 0.15 75);
+  --color-board-done: oklch(0.60 0.15 155);
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", "Fira Code", monospace;
+
+  /* Type scale */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+
+  /* Spacing (4px base) */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+
+  /* Animation */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+}
+
+/* ---- Base styles ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-surface-0);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Utility classes ---- */
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Glow border for live/active panels */
+.panel-live {
+  box-shadow:
+    0 0 0 1px oklch(0.65 0.18 275 / 0.3),
+    0 0 12px oklch(0.65 0.18 275 / 0.08);
+}
+
+/* Arrival pulse animation */
+@keyframes arrival-pulse {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.65 0.18 275 / 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 16px oklch(0.65 0.18 275 / 0);
+  }
+}
+
+.animate-arrival {
+  animation: arrival-pulse 0.8s var(--ease-out-expo) forwards;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -2,11 +2,19 @@ import { useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { StatusBar } from "./StatusBar";
+import { CommandPalette } from "@/components/command/CommandPalette";
 import { HomeView } from "@/components/home/HomeView";
 import { BoardView } from "@/components/board/BoardView";
 import { OpsView } from "@/components/ops/OpsView";
 import { ThreadsView } from "@/components/threads/ThreadsView";
 import { ContentView } from "@/components/content/ContentView";
+import { ExploreView } from "@/components/explore/ExploreView";
+import { FinanceView } from "@/components/finance/FinanceView";
+import { AgentsView } from "@/components/agents/AgentsView";
+import { MemoryView } from "@/components/memory/MemoryView";
+import { MLView } from "@/components/ml/MLView";
+import { RetrievalView } from "@/components/retrieval/RetrievalView";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { useUIStore } from "@/store/ui-store";
 import type { View } from "@/store/ui-store";
 
@@ -16,6 +24,13 @@ const VIEW_COMPONENTS: Record<View, React.ComponentType> = {
   ops: OpsView,
   threads: ThreadsView,
   content: ContentView,
+  explore: ExploreView,
+  memory: MemoryView,
+  finance: FinanceView,
+  agents: AgentsView,
+  ml: MLView,
+  retrieval: RetrievalView,
+  settings: SettingsView,
 };
 
 export function Shell() {
@@ -41,6 +56,11 @@ export function Shell() {
         "3": "ops",
         "4": "threads",
         "5": "content",
+        "6": "explore",
+        "7": "finance",
+        "8": "agents",
+        "9": "ml",
+        "0": "settings",
       };
       if (viewMap[e.key]) {
         setActiveView(viewMap[e.key]);
@@ -63,6 +83,7 @@ export function Shell() {
         </main>
       </div>
       <StatusBar />
+      <CommandPalette />
     </div>
   );
 }

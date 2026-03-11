@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { cortex } from "@/lib/cortex-client";
+import { SystemBadge } from "@/components/ui/SystemBadge";
 
 export function StatusBar() {
   const { data: stats, error } = useQuery({
@@ -12,30 +13,22 @@ export function StatusBar() {
   const isConnected = !error;
 
   return (
-    <footer className="flex items-center justify-between h-7 px-4 border-t border-border-subtle bg-surface-1 text-xs text-text-tertiary">
-      <div className="flex items-center gap-4">
-        <span className="flex items-center gap-1.5">
-          <span
-            className={`inline-block w-1.5 h-1.5 rounded-full ${
-              isConnected ? "bg-success" : "bg-danger"
-            }`}
-          />
-          {isConnected ? "Connected" : "Offline"}
-        </span>
+    <footer className="flex items-center justify-between h-7 px-4 border-t border-border-subtle bg-surface-0 text-xs font-mono text-text-tertiary">
+      <div className="flex items-center gap-3">
+        <SystemBadge variant={isConnected ? "live" : "danger"} dot>
+          {isConnected ? "Cortex" : "Offline"}
+        </SystemBadge>
         {stats && (
           <>
-            <span className="font-mono tabular-nums">
-              {stats.totalMemories} memories
-            </span>
-            <span className="font-mono tabular-nums">
-              {stats.totalObservations} observations
-            </span>
+            <span className="tabular-nums">{stats.totalMemories} memories</span>
+            <span className="text-border">|</span>
+            <span className="tabular-nums">{stats.totalObservations} obs</span>
           </>
         )}
       </div>
-      <div className="font-mono tabular-nums">
+      <span className="text-text-tertiary tracking-wider uppercase text-[0.6rem]">
         Fozikio Dashboard
-      </div>
+      </span>
     </footer>
   );
 }

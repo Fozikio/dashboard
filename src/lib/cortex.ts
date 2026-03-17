@@ -14,7 +14,8 @@ function getConfig(): { url: string; token: string } {
   if (import.meta.env.VITE_CORTEX_URL) {
     return { url: import.meta.env.VITE_CORTEX_URL, token: import.meta.env.VITE_CORTEX_TOKEN ?? "" };
   }
-  return { url: "http://localhost:8080", token: "" };
+  // When served from cortex-engine itself, use same origin
+  return { url: typeof window !== "undefined" ? window.location.origin : "http://localhost:8080", token: "" };
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {

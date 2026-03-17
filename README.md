@@ -1,73 +1,73 @@
-# React + TypeScript + Vite
+# fozikio-dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web dashboard for [cortex-engine](https://github.com/Fozikio/cortex-engine). Ships bundled with cortex-engine — when you run `cortex-engine --rest`, the dashboard is served automatically at the same URL.
 
-Currently, two official plugins are available:
+## What It Shows
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Stats** — memory count, concepts, threads, coherence score, retention average
+- **Threads** — active thought threads with status, priority, tags, and next steps (v2 API)
+- **Ops Log** — operational breadcrumbs filtered by type (milestone, progress, decision, error)
+- **Memories** — browsable memory list with category tabs, sorting, FSRS retention scores
+- **Concepts** — knowledge graph nodes with category filtering and strength details
+- **Recent Observations** — latest observations with salience indicators
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19, TypeScript, Vite 7
+- Tailwind CSS v4 (OKLCH color tokens)
+- shadcn/ui v4 (base-ui primitives)
+- TanStack React Query
+- Zustand (state management)
+- Framer Motion (animations)
 
-## Expanding the ESLint configuration
+## Development
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+For development against a local cortex-engine instance:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+node bin/serve.js --cortex-url http://localhost:8080 --cortex-token <your-token> --port 5175
 ```
+
+The dev server injects the cortex config into `window.__CORTEX_CONFIG__` so the dashboard connects to your local engine.
+
+## Building
+
+```bash
+npm run build
+```
+
+The built files go to `dist/`. To update the bundled dashboard in cortex-engine:
+
+```bash
+# From cortex-engine repo root
+rm -rf public/ && cp -r ../Dashboard-v2/dist/ public/
+```
+
+## How It Connects
+
+When served from cortex-engine (same origin), no configuration is needed — the dashboard auto-detects its API URL from `window.location.origin`.
+
+For standalone development, the dashboard reads config from (in priority order):
+1. `localStorage` key `cortex-settings` (`{ url, token }`)
+2. `window.__CORTEX_CONFIG__` (injected by `bin/serve.js`)
+3. Vite env vars `VITE_CORTEX_URL` / `VITE_CORTEX_TOKEN`
+4. Same origin fallback
+
+Auth tokens are sent as `x-cortex-token` headers on API requests.
+
+## Testing
+
+```bash
+npx playwright test
+```
+
+Playwright UX audit tests capture screenshots at multiple viewport sizes and test interactive elements (thread expand, concept filter, memory sort, ops expand).
+
+## License
+
+MIT

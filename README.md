@@ -1,5 +1,8 @@
 # fozikio-dashboard
 
+> **This repository is archived.** It was the web dashboard for [cortex-engine](https://github.com/Fozikio/cortex-engine), which stopped including it at 1.2.2. It predates later changes to the API and isn't maintained.
+
+
 The web dashboard for [cortex-engine](https://github.com/Fozikio/cortex-engine). Ships bundled with cortex-engine — when you run `cortex-engine --rest`, the dashboard is served automatically at the same URL.
 
 ## What It Shows
